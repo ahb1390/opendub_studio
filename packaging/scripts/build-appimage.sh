@@ -121,6 +121,9 @@ export PATH="$TOOLS_CACHE:$PATH"
   --icon-file "$APPDIR/usr/share/icons/hicolor/256x256/apps/opendub-video-studio.png" \
   --plugin gtk
 
+# Ensure AppImage root has the PNG icon expected by appimagetool.
+install -m 0644 "$ROOT_DIR/assets/icons/opendub-video-studio-256.png" "$APPDIR/opendub-video-studio.png"
+
 # 6. Install static FFmpeg and FFprobe AFTER linuxdeploy library scan to preserve static purity
 install -m 0755 "$FFMPEG_EXTRACT/bin/ffmpeg" "$APPDIR/usr/bin/ffmpeg"
 install -m 0755 "$FFMPEG_EXTRACT/bin/ffprobe" "$APPDIR/usr/bin/ffprobe"
