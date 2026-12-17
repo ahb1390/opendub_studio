@@ -66,7 +66,7 @@ if command -v gtk-update-icon-cache >/dev/null 2>&1; then
 fi
 
 %files
-%license %{_licensedir}/%{name}/LICENSE
+%license %{_licensedir}/%{name}-%{version}/LICENSE
 %{_bindir}/opendub-studio
 %{_bindir}/opendub-cli
 %{_datadir}/applications/opendub-video-studio.desktop
