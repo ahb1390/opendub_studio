@@ -128,6 +128,16 @@ install -m 0644 "$ROOT_DIR/assets/icons/opendub-video-studio-256.png" "$APPDIR/o
 install -m 0755 "$FFMPEG_EXTRACT/bin/ffmpeg" "$APPDIR/usr/bin/ffmpeg"
 install -m 0755 "$FFMPEG_EXTRACT/bin/ffprobe" "$APPDIR/usr/bin/ffprobe"
 
+# linuxdeploy blacklists libgpg-error on Ubuntu builders, but libgcrypt inside
+# the AppDir needs it at runtime on minimal systems. Bundle it explicitly.
+GPG_ERROR_LIB="$(ldconfig -p | awk '/libgpg-error\\.so\\.0 \\(/ { print $NF; exit }')"
+if [[ -n "$GPG_ERROR_LIB" && -f "$GPG_ERROR_LIB" ]]; then
+  cp -L "$GPG_ERROR_LIB" "$APPDIR/usr/lib/libgpg-error.so.0"
+fi
+
+# AppImage tooling expects the desktop icon at the AppDir root to create .DirIcon.
+install -m 0644 "$ROOT_DIR/assets/icons/opendub-video-studio-256.png" "$APPDIR/opendub-video-studio.png"
+
 # 7. Package final AppImage
 OUT_APPIMAGE="$DIST_DIR/OpenDub-Video-Studio-${APP_VERSION}-x86_64.AppImage"
 export LDAI_OUTPUT="$OUT_APPIMAGE"
