@@ -30,7 +30,7 @@ mkdir -p %{buildroot}%{_datadir}/icons/hicolor/128x128/apps
 mkdir -p %{buildroot}%{_datadir}/icons/hicolor/256x256/apps
 mkdir -p %{buildroot}%{_datadir}/icons/hicolor/512x512/apps
 mkdir -p %{buildroot}%{_datadir}/icons/hicolor/scalable/apps
-mkdir -p %{buildroot}%{_licensedir}/%{name}
+mkdir -p %{buildroot}%{_licensedir}/%{name}-%{version}
 mkdir -p %{buildroot}%{_docdir}/%{name}
 
 install -m 0755 %{src_root}/target/release/opendub-studio %{buildroot}%{_bindir}/opendub-studio
@@ -44,7 +44,7 @@ install -m 0644 %{src_root}/assets/icons/opendub-video-studio-256.png %{buildroo
 install -m 0644 %{src_root}/assets/icons/opendub-video-studio-512.png %{buildroot}%{_datadir}/icons/hicolor/512x512/apps/opendub-video-studio.png
 install -m 0644 %{src_root}/assets/icons/opendub-video-studio.svg %{buildroot}%{_datadir}/icons/hicolor/scalable/apps/opendub-video-studio.svg
 
-install -m 0644 %{src_root}/LICENSE %{buildroot}%{_licensedir}/%{name}/LICENSE
+install -m 0644 %{src_root}/LICENSE %{buildroot}%{_licensedir}/%{name}-%{version}/LICENSE
 if [ -f "%{src_root}/README.md" ]; then
   install -m 0644 %{src_root}/README.md %{buildroot}%{_docdir}/%{name}/README.md
 fi
