@@ -241,25 +241,25 @@ jobs:
           AI_FILE="dist/OpenDub-Video-Studio-${VER}-x86_64.AppImage"
           test -s "$AI_FILE"
           file "$AI_FILE"
+          # Extract with the runner's squashfs-tools so the test containers do not need FUSE.
+          APPDIR="$RUNNER_TEMP/opendub-appimage-root"
+          mkdir -p "$APPDIR"
+          unsquashfs -f -d "$APPDIR" "$AI_FILE"
           for IMG in ubuntu:24.04 fedora:41; do
-            echo "=== Testing standalone AppImage inside $IMG (no system ffmpeg/gtk4) ==="
-            docker run --rm -e VER="$VER" -v "$PWD/dist:/dist:ro" "$IMG" bash -euo pipefail -c '
-              WORK=$(mktemp -d)
-              cd "$WORK"
-              "/dist/OpenDub-Video-Studio-${VER}-x86_64.AppImage" --appimage-extract >/dev/null
-              test -x squashfs-root/AppRun
-              test -x squashfs-root/usr/bin/opendub-studio
-              test -x squashfs-root/usr/bin/opendub-cli
-              test -x squashfs-root/usr/bin/ffmpeg
-              test -x squashfs-root/usr/bin/ffprobe
-              test -f squashfs-root/usr/share/licenses/opendub-video-studio/FFMPEG_AUDIT_REPORT.md
-              test -f squashfs-root/usr/share/licenses/opendub-video-studio/SOURCE_OFFER.txt
-              APPDIR="$PWD/squashfs-root"
+            echo "=== Testing extracted standalone AppImage payload inside $IMG (no system ffmpeg/gtk4) ==="
+            docker run --rm -v "$APPDIR:/app:ro" "$IMG" bash -euxo pipefail -c '
+              test -x /app/AppRun
+              test -x /app/usr/bin/opendub-studio
+              test -x /app/usr/bin/opendub-cli
+              test -x /app/usr/bin/ffmpeg
+              test -x /app/usr/bin/ffprobe
+              test -f /app/usr/share/licenses/opendub-video-studio/FFMPEG_AUDIT_REPORT.md
+              test -f /app/usr/share/licenses/opendub-video-studio/SOURCE_OFFER.txt
+              APPDIR=/app
               . "$APPDIR/apprun-hooks/opendub-env.sh"
               LD_LIBRARY_PATH="$APPDIR/usr/lib:${LD_LIBRARY_PATH:-}" ldd "$APPDIR/usr/bin/opendub-studio" | grep -q "not found" && exit 1 || true
-              "$APPDIR/usr/bin/ffmpeg" -y -loglevel error -f lavfi -i "color=c=blue:s=320x240:r=24:d=2" -f lavfi -i "sine=f=440:d=2" -c:v libx264 -c:a aac sample.mp4
-              "$APPDIR/usr/bin/opendub-cli" probe sample.mp4
-              rm -rf "$WORK"
+              "$APPDIR/usr/bin/ffmpeg" -y -loglevel error -f lavfi -i "color=c=blue:s=320x240:r=24:d=2" -f lavfi -i "sine=f=440:d=2" -c:v libx264 -c:a aac /tmp/sample.mp4
+              "$APPDIR/usr/bin/opendub-cli" probe /tmp/sample.mp4
             '
           done
 
