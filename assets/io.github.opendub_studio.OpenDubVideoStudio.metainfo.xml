@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<component type="desktop-application">
+  <id>io.github.opendub_studio.OpenDubVideoStudio</id>
+  <name>OpenDub Video Studio</name>
+  <name xml:lang="fa">استودیو ویدیو اوپن‌داب</name>
+  <summary>Standalone Linux desktop studio for video dubbing synchronization and subtitles</summary>
+  <summary xml:lang="fa">نرم‌افزار مستقل لینوکسی برای همگام‌سازی صدای دوبله، ترکیب ترک‌ها و زیرنویس فارسی</summary>
+  <metadata_license>CC0-1.0</metadata_license>
+  <project_license>GPL-3.0-or-later</project_license>
+  <description>
+    <p>
+      OpenDub Video Studio is an independent Linux desktop application built in Rust and GTK4
+      for combining original video files with dubbed audio tracks, preserving true audio speed,
+      automatically extending shorter videos with a pure black tail screen, mixing or separating
+      audio tracks, and embedding soft or hardcoded Persian/RTL and bilingual subtitles.
+    </p>
+  </description>
+  <launchable type="desktop-id">opendub-video-studio.desktop</launchable>
+  <url type="homepage">https://github.com/opendub-studio/opendub-video-studio</url>
+  <categories>
+    <category>AudioVideo</category>
+    <category>Video</category>
+  </categories>
+  <content_rating type="oars-1.1" />
+  <releases>
+    <release version="0.1.0" date="2026-12-17" />
+  </releases>
+</component>

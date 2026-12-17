@@ -1,0 +1,15 @@
+[package]
+name = "opendub-gui"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+description = "GTK4 desktop interface for OpenDub Video Studio with Persian RTL and English support."
+
+[[bin]]
+name = "opendub-studio"
+path = "src/main.rs"
+
+[dependencies]
+opendub-core = { path = "../opendub-core" }
+gtk4 = { version = "0.9", features = ["v4_6"] }
+async-channel = "2"

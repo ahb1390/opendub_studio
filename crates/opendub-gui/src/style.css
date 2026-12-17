@@ -1,0 +1,73 @@
+window, label, button, entry, dropdown, spinbutton, checkbutton {
+    font-family: "Vazirmatn", "Noto Naskh Arabic", "DejaVu Sans", sans-serif;
+}
+
+.studio-card {
+    background-color: alpha(@window_fg_color, 0.04);
+    border: 1px solid alpha(@window_fg_color, 0.12);
+    border-radius: 12px;
+    padding: 14px;
+}
+
+.drop-row {
+    background-color: alpha(@window_fg_color, 0.03);
+    border: 1px dashed alpha(@window_fg_color, 0.25);
+    border-radius: 10px;
+    padding: 10px 12px;
+}
+
+.drop-row-ready {
+    border-style: solid;
+    border-color: alpha(#0d9488, 0.65);
+    background-color: alpha(#0d9488, 0.08);
+}
+
+.section-title {
+    font-weight: 700;
+    font-size: 14px;
+}
+
+.muted-meta {
+    opacity: 0.78;
+    font-size: 12px;
+}
+
+.badge-info {
+    background-color: alpha(#0284c7, 0.14);
+    color: #0284c7;
+    border-radius: 8px;
+    padding: 6px 10px;
+    font-size: 12px;
+    font-weight: 600;
+}
+
+.badge-warn {
+    background-color: alpha(#d97706, 0.16);
+    color: #d97706;
+    border-radius: 8px;
+    padding: 6px 10px;
+    font-size: 12px;
+    font-weight: 600;
+}
+
+.badge-ok {
+    background-color: alpha(#059669, 0.16);
+    color: #059669;
+    border-radius: 8px;
+    padding: 6px 10px;
+    font-size: 12px;
+    font-weight: 600;
+}
+
+.badge-error {
+    background-color: alpha(#dc2626, 0.15);
+    color: #dc2626;
+    border-radius: 8px;
+    padding: 6px 10px;
+    font-size: 12px;
+}
+
+.primary-action {
+    font-weight: 700;
+    padding: 8px 18px;
+}

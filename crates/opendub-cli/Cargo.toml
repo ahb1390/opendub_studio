@@ -1,0 +1,15 @@
+[package]
+name = "opendub-cli"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+description = "CLI frontend for OpenDub Video Studio core engine."
+
+[[bin]]
+name = "opendub-cli"
+path = "src/main.rs"
+
+[dependencies]
+opendub-core = { path = "../opendub-core" }
+clap.workspace = true
+serde_json.workspace = true

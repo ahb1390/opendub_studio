@@ -1,0 +1,17 @@
+[Desktop Entry]
+Version=1.0
+Type=Application
+Name=OpenDub Video Studio
+Name[fa]=استودیو ویدیو اوپن‌داب
+GenericName=Video Dubbing & Sync Studio
+GenericName[fa]=همگام‌سازی و ترکیب دوبله ویدیو
+Comment=Standalone desktop studio for dubbing audio synchronization, mixing, and Persian RTL subtitles
+Comment[fa]=نرم‌افزار مستقل دسکتاپ برای همگام‌سازی صدای دوبله، ترکیب صدا و افزودن زیرنویس فارسی
+Exec=opendub-studio %F
+Icon=opendub-video-studio
+Terminal=false
+Categories=AudioVideo;Video;AudioVideoEditing;
+Keywords=video;dubbing;ffmpeg;subtitle;persian;rtl;sync;audio;
+StartupNotify=true
+StartupWMClass=io.github.opendub_studio.OpenDubVideoStudio
+MimeType=video/mp4;video/x-matroska;video/webm;video/quicktime;video/x-msvideo;

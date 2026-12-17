@@ -1,0 +1,305 @@
+name: OpenDub Video Studio Build & Release
+
+on:
+  push:
+    branches:
+      - main
+    tags:
+      - "v*"
+  pull_request:
+
+permissions:
+  contents: write
+
+env:
+  CARGO_TERM_COLOR: always
+
+jobs:
+  verify:
+    name: Verify & Test (x86_64)
+    runs-on: ubuntu-22.04
+    outputs:
+      version: ${{ steps.meta.outputs.version }}
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Resolve package version
+        id: meta
+        run: |
+          if [[ "${GITHUB_REF_TYPE:-}" == "tag" ]]; then
+            VER="${GITHUB_REF_NAME#v}"
+          else
+            VER="$(python3 -c 'import tomllib; print(tomllib.load(open("Cargo.toml","rb"))["workspace"]["package"]["version"])' 2>/dev/null || grep -m1 '^version' Cargo.toml | cut -d'"' -f2)"
+          fi
+          echo "version=$VER" >> "$GITHUB_OUTPUT"
+          echo "Resolved version: $VER"
+
+      - name: Install system build & runtime dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends \
+            build-essential \
+            pkg-config \
+            libgtk-4-dev \
+            ffmpeg \
+            desktop-file-utils \
+            appstream \
+            fonts-noto-core
+
+      - name: Install Rust stable toolchain
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          components: rustfmt, clippy
+
+      - name: Cache Cargo artifacts
+        uses: Swatinem/rust-cache@v2
+
+      - name: Check formatting
+        run: cargo fmt --all -- --check
+
+      - name: Check workspace compilation
+        run: cargo check --workspace --all-targets
+
+      - name: Run full workspace & acceptance tests
+        run: cargo test --workspace -- --nocapture
+
+      - name: Build release workspace binaries
+        run: cargo build --release --workspace
+
+      - name: Validate desktop and AppStream metadata
+        run: |
+          desktop-file-validate assets/opendub-video-studio.desktop
+          appstreamcli validate --no-net assets/io.github.opendub_studio.OpenDubVideoStudio.metainfo.xml
+
+  build-deb:
+    name: Build & Verify DEB (x86_64)
+    needs: verify
+    runs-on: ubuntu-22.04
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Install GTK4 & Debian packaging dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends \
+            build-essential \
+            pkg-config \
+            libgtk-4-dev \
+            dpkg-dev \
+            fakeroot \
+            desktop-file-utils
+
+      - name: Install Rust stable toolchain
+        uses: dtolnay/rust-toolchain@stable
+
+      - name: Cache Cargo artifacts
+        uses: Swatinem/rust-cache@v2
+
+      - name: Build release binaries
+        run: cargo build --release --workspace
+
+      - name: Package .deb
+        run: |
+          chmod +x packaging/scripts/build-deb.sh
+          ./packaging/scripts/build-deb.sh "${{ needs.verify.outputs.version }}"
+
+      - name: Verify DEB install & execution across Ubuntu 22.04 and 24.04 containers
+        run: |
+          VER="${{ needs.verify.outputs.version }}"
+          DEB_FILE="dist/opendub-video-studio_${VER}_amd64.deb"
+          test -s "$DEB_FILE"
+          for IMG in ubuntu:22.04 ubuntu:24.04; do
+            echo "=== Testing $DEB_FILE inside $IMG ==="
+            docker run --rm -e VER="$VER" -v "$PWD/dist:/dist:ro" "$IMG" bash -euo pipefail -c '
+              export DEBIAN_FRONTEND=noninteractive
+              apt-get update
+              apt-get install -y --no-install-recommends "/dist/opendub-video-studio_${VER}_amd64.deb" desktop-file-utils
+              command -v opendub-studio
+              command -v opendub-cli
+              opendub-cli --help
+              opendub-cli fonts | head -n 5
+              desktop-file-validate /usr/share/applications/opendub-video-studio.desktop
+              test -f /usr/share/icons/hicolor/256x256/apps/opendub-video-studio.png
+              ldd /usr/bin/opendub-studio | grep -q "not found" && exit 1 || true
+              apt-get remove -y opendub-video-studio
+            '
+          done
+
+      - name: Upload DEB artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: opendub-deb-x86_64
+          path: dist/opendub-video-studio_${{ needs.verify.outputs.version }}_amd64.deb
+          if-no-files-found: error
+
+  build-rpm:
+    name: Build & Verify RPM (x86_64)
+    needs: verify
+    runs-on: ubuntu-22.04
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Install GTK4 & RPM build dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends \
+            build-essential \
+            pkg-config \
+            libgtk-4-dev \
+            rpm \
+            desktop-file-utils
+
+      - name: Install Rust stable toolchain
+        uses: dtolnay/rust-toolchain@stable
+
+      - name: Cache Cargo artifacts
+        uses: Swatinem/rust-cache@v2
+
+      - name: Build release binaries
+        run: cargo build --release --workspace
+
+      - name: Package .rpm
+        run: |
+          chmod +x packaging/scripts/build-rpm.sh
+          ./packaging/scripts/build-rpm.sh "${{ needs.verify.outputs.version }}"
+
+      - name: Verify RPM install & execution inside Fedora 41 container
+        run: |
+          VER="${{ needs.verify.outputs.version }}"
+          RPM_FILE="dist/opendub-video-studio-${VER}.x86_64.rpm"
+          test -s "$RPM_FILE"
+          docker run --rm -e VER="$VER" -v "$PWD/dist:/dist:ro" fedora:41 bash -euo pipefail -c '
+            dnf install -y "/dist/opendub-video-studio-${VER}.x86_64.rpm" desktop-file-utils
+            command -v opendub-studio
+            command -v opendub-cli
+            opendub-cli --help
+            desktop-file-validate /usr/share/applications/opendub-video-studio.desktop
+            test -f /usr/share/icons/hicolor/256x256/apps/opendub-video-studio.png
+            ldd /usr/bin/opendub-studio | grep -q "not found" && exit 1 || true
+            dnf remove -y opendub-video-studio
+          '
+
+      - name: Upload RPM artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: opendub-rpm-x86_64
+          path: dist/opendub-video-studio-${{ needs.verify.outputs.version }}.x86_64.rpm
+          if-no-files-found: error
+
+  build-appimage:
+    name: Build & Verify AppImage (x86_64)
+    needs: verify
+    runs-on: ubuntu-22.04
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Install GTK4 & AppImage build dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends \
+            build-essential \
+            pkg-config \
+            libgtk-4-dev \
+            libgtk-4-bin \
+            libglib2.0-bin \
+            librsvg2-common \
+            patchelf \
+            file \
+            squashfs-tools \
+            desktop-file-utils \
+            curl \
+            xz-utils \
+            fonts-noto-core
+
+      - name: Install Rust stable toolchain
+        uses: dtolnay/rust-toolchain@stable
+
+      - name: Cache Cargo artifacts
+        uses: Swatinem/rust-cache@v2
+
+      - name: Build release binaries
+        run: cargo build --release --workspace
+
+      - name: Cache packaging tools & static FFmpeg
+        uses: actions/cache@v4
+        with:
+          path: .cache/packaging-tools
+          key: appimage-tools-x86_64-v1
+
+      - name: Audit FFmpeg licenses and build AppImage
+        run: |
+          chmod +x packaging/scripts/audit-ffmpeg-licenses.sh packaging/scripts/build-appimage.sh
+          ./packaging/scripts/build-appimage.sh "${{ needs.verify.outputs.version }}"
+
+      - name: Verify AppImage standalone runtime across Ubuntu 24.04 and Fedora 41
+        run: |
+          VER="${{ needs.verify.outputs.version }}"
+          AI_FILE="dist/OpenDub-Video-Studio-${VER}-x86_64.AppImage"
+          test -s "$AI_FILE"
+          file "$AI_FILE"
+          for IMG in ubuntu:24.04 fedora:41; do
+            echo "=== Testing standalone AppImage inside $IMG (no system ffmpeg/gtk4) ==="
+            docker run --rm -e VER="$VER" -v "$PWD/dist:/dist:ro" "$IMG" bash -euo pipefail -c '
+              WORK=$(mktemp -d)
+              cd "$WORK"
+              "/dist/OpenDub-Video-Studio-${VER}-x86_64.AppImage" --appimage-extract >/dev/null
+              test -x squashfs-root/AppRun
+              test -x squashfs-root/usr/bin/opendub-studio
+              test -x squashfs-root/usr/bin/opendub-cli
+              test -x squashfs-root/usr/bin/ffmpeg
+              test -x squashfs-root/usr/bin/ffprobe
+              test -f squashfs-root/usr/share/licenses/opendub-video-studio/FFMPEG_AUDIT_REPORT.md
+              test -f squashfs-root/usr/share/licenses/opendub-video-studio/SOURCE_OFFER.txt
+              APPDIR="$PWD/squashfs-root"
+              . "$APPDIR/apprun-hooks/opendub-env.sh"
+              LD_LIBRARY_PATH="$APPDIR/usr/lib:${LD_LIBRARY_PATH:-}" ldd "$APPDIR/usr/bin/opendub-studio" | grep -q "not found" && exit 1 || true
+              "$APPDIR/usr/bin/ffmpeg" -y -loglevel error -f lavfi -i "color=c=blue:s=320x240:r=24:d=2" -f lavfi -i "sine=f=440:d=2" -c:v libx264 -c:a aac sample.mp4
+              "$APPDIR/usr/bin/opendub-cli" probe sample.mp4
+              rm -rf "$WORK"
+            '
+          done
+
+      - name: Upload AppImage artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: opendub-appimage-x86_64
+          path: dist/OpenDub-Video-Studio-${{ needs.verify.outputs.version }}-x86_64.AppImage
+          if-no-files-found: error
+
+  release:
+    name: Publish GitHub Release
+    needs: [verify, build-deb, build-rpm, build-appimage]
+    if: startsWith(github.ref, 'refs/tags/v') && success()
+    runs-on: ubuntu-22.04
+    steps:
+      - name: Download verified release artifacts
+        uses: actions/download-artifact@v4
+        with:
+          path: release-assets
+          merge-multiple: true
+
+      - name: Verify all required assets and generate SHA256SUMS
+        run: |
+          cd release-assets
+          ls -lh
+          VER="${{ needs.verify.outputs.version }}"
+          test -s "opendub-video-studio_${VER}_amd64.deb"
+          test -s "opendub-video-studio-${VER}.x86_64.rpm"
+          test -s "OpenDub-Video-Studio-${VER}-x86_64.AppImage"
+          sha256sum * > SHA256SUMS.txt
+          cat SHA256SUMS.txt
+
+      - name: Create GitHub Release
+        uses: softprops/action-gh-release@v2
+        with:
+          files: |
+            release-assets/*.deb
+            release-assets/*.rpm
+            release-assets/*.AppImage
+            release-assets/SHA256SUMS.txt
+          fail_on_unmatched_files: true
+          generate_release_notes: true
