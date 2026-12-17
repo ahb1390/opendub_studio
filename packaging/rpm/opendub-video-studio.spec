@@ -30,7 +30,7 @@ mkdir -p %{buildroot}%{_datadir}/icons/hicolor/128x128/apps
 mkdir -p %{buildroot}%{_datadir}/icons/hicolor/256x256/apps
 mkdir -p %{buildroot}%{_datadir}/icons/hicolor/512x512/apps
 mkdir -p %{buildroot}%{_datadir}/icons/hicolor/scalable/apps
-mkdir -p %{buildroot}%{_licensedir}/%{name}-%{version}
+mkdir -p %{buildroot}%{_datadir}/licenses/%{name}-%{version}-%{version}
 mkdir -p %{buildroot}%{_docdir}/%{name}
 
 install -m 0755 %{src_root}/target/release/opendub-studio %{buildroot}%{_bindir}/opendub-studio
