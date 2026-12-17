@@ -5,8 +5,8 @@ use std::thread;
 
 use gtk4::prelude::*;
 use gtk4::{
-    Application, ApplicationWindow, Box as GtkBox, Button, CheckButton, ColorButton,
-    CssProvider, DropDown, DropTarget, Entry, Expander, HeaderBar, Label, Orientation, ProgressBar,
+    Application, ApplicationWindow, Box as GtkBox, Button, CheckButton, ColorButton, CssProvider,
+    DropDown, DropTarget, Entry, Expander, HeaderBar, Label, Orientation, ProgressBar,
     ScrolledWindow, Settings, SpinButton, Stack, StackSwitcher, StringList, TextDirection, Widget,
     Window, gdk, gio, glib,
 };
