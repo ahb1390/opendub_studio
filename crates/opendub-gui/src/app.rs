@@ -5,7 +5,7 @@ use std::thread;
 
 use gtk4::prelude::*;
 use gtk4::{
-    Align, Application, ApplicationWindow, Box as GtkBox, Button, CheckButton, ColorButton,
+    Application, ApplicationWindow, Box as GtkBox, Button, CheckButton, ColorButton,
     CssProvider, DropDown, DropTarget, Entry, Expander, HeaderBar, Label, Orientation, ProgressBar,
     ScrolledWindow, Settings, SpinButton, Stack, StackSwitcher, StringList, TextDirection, Widget,
     Window, gdk, gio, glib,
@@ -567,7 +567,9 @@ pub fn build_ui(app: &Application, initial_video: Option<PathBuf>) {
     let adv_sub_card = make_card();
     let adv_sub_title_lbl = make_section_label();
     let sub_font_lbl = Label::builder().xalign(0.0).build();
-    let font_refs: Vec<&str> = state.borrow().fonts.iter().map(String::as_str).collect();
+    // Keep the owned font list alive while GTK copies the strings into the model.
+    let fonts = state.borrow().fonts.clone();
+    let font_refs: Vec<&str> = fonts.iter().map(String::as_str).collect();
     let sub_font_dd = DropDown::from_strings(&font_refs);
     let sub_size_lbl = Label::builder().xalign(0.0).build();
     let sub_size_spin = SpinButton::with_range(12.0, 72.0, 1.0);
