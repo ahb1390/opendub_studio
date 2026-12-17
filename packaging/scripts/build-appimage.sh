@@ -131,9 +131,11 @@ install -m 0755 "$FFMPEG_EXTRACT/bin/ffprobe" "$APPDIR/usr/bin/ffprobe"
 # linuxdeploy blacklists libgpg-error on Ubuntu builders, but libgcrypt inside
 # the AppDir needs it at runtime on minimal systems. Bundle it explicitly.
 GPG_ERROR_LIB="$(ldconfig -p | grep -m1 'libgpg-error.so.0 ' | awk '{print $NF}')"
-if [[ -n "$GPG_ERROR_LIB" && -f "$GPG_ERROR_LIB" ]]; then
-  cp -L "$GPG_ERROR_LIB" "$APPDIR/usr/lib/libgpg-error.so.0"
+if [[ -z "$GPG_ERROR_LIB" || ! -f "$GPG_ERROR_LIB" ]]; then
+  echo "ERROR: libgpg-error.so.0 is required by bundled GTK runtime but was not found." >&2
+  exit 1
 fi
+cp -L "$GPG_ERROR_LIB" "$APPDIR/usr/lib/libgpg-error.so.0"
 
 # AppImage tooling expects the desktop icon at the AppDir root to create .DirIcon.
 install -m 0644 "$ROOT_DIR/assets/icons/opendub-video-studio-256.png" "$APPDIR/opendub-video-studio.png"
