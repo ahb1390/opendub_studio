@@ -272,7 +272,7 @@ jobs:
                 LDD_OUTPUT="$(LD_LIBRARY_PATH="$APPDIR/usr/lib:${LD_LIBRARY_PATH:-}" ldd "$APPDIR/usr/bin/$BIN" 2>&1 || true)"
                 echo "=== Shared library resolution: $BIN ==="
                 echo "$LDD_OUTPUT"
-                MISSING_LIBS="$(printf '%s\\n' "$LDD_OUTPUT" | awk '/not found/ { print }')"
+              MISSING_LIBS="$(printf "%s\\n" "$LDD_OUTPUT" | grep "not found" || true)"
                 if [[ -n "$MISSING_LIBS" ]]; then
                   echo "Missing shared libraries for $BIN:" >&2
                   echo "$MISSING_LIBS" >&2
