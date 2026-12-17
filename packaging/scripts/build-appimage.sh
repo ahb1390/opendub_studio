@@ -137,6 +137,35 @@ if [[ -z "$GPG_ERROR_LIB" || ! -f "$GPG_ERROR_LIB" ]]; then
 fi
 cp -L "$GPG_ERROR_LIB" "$APPDIR/usr/lib/libgpg-error.so.0"
 
+# linuxdeploy deliberately skips several common desktop libraries as if they
+# were guaranteed to exist on the target system. Minimal Ubuntu/Fedora images
+# do not provide all of them, so include this portable GTK/font/X11 dependency
+# set explicitly. Keep glibc and the dynamic loader supplied by the host.
+PORTABLE_LIBS=(
+  libharfbuzz.so.0
+  libfribidi.so.0
+  libfontconfig.so.1
+  libX11.so.6
+  libwayland-client.so.0
+  libz.so.1
+  libfreetype.so.6
+  libxcb.so.1
+  libexpat.so.1
+  libuuid.so.1
+  libcom_err.so.2
+  libgmp.so.10
+  libstdc++.so.6
+)
+for SONAME in "${PORTABLE_LIBS[@]}"; do
+  SOURCE_LIB="$(ldconfig -p | awk -v soname="$SONAME" '$1 == soname { print $NF; exit }')"
+  if [[ -z "$SOURCE_LIB" || ! -f "$SOURCE_LIB" ]]; then
+    echo "ERROR: Required portable runtime library not found on builder: $SONAME" >&2
+    exit 1
+  fi
+  install -m 0644 "$SOURCE_LIB" "$APPDIR/usr/lib/$SONAME"
+  patchelf --set-rpath '$ORIGIN' "$APPDIR/usr/lib/$SONAME"
+done
+
 # AppImage tooling expects the desktop icon at the AppDir root to create .DirIcon.
 install -m 0644 "$ROOT_DIR/assets/icons/opendub-video-studio-256.png" "$APPDIR/opendub-video-studio.png"
 
